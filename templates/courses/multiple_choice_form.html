@@ -1,0 +1,80 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-10">
+            <div class="card">
+                <div class="card-body">
+                    <h2 class="card-title mb-4">Create Multiple Choice Assignment</h2>
+                    
+                    <form method="post">
+                        {% csrf_token %}
+                        
+                        {# Assignment Form #}
+                        <div class="mb-4">
+                            {% for field in assignment_form %}
+                            <div class="mb-3">
+                                <label for="{{ field.id_for_label }}" class="form-label">{{ field.label }}</label>
+                                {{ field }}
+                                {% if field.errors %}
+                                <div class="text-danger">{{ field.errors }}</div>
+                                {% endif %}
+                            </div>
+                            {% endfor %}
+                        </div>
+
+                        {# Questions #}
+                        <div class="mb-4">
+                            <h4>Questions</h4>
+                            {{ question_formset.management_form }}
+                            {% for question_form in question_formset %}
+                            <div class="card mb-3">
+                                <div class="card-body">
+                                    <h5 class="card-title">Question {{ forloop.counter }}</h5>
+                                    
+                                    {% for field in question_form %}
+                                    <div class="mb-3">
+                                        <label class="form-label">{{ field.label }}</label>
+                                        {{ field }}
+                                        {% if field.errors %}
+                                        <div class="text-danger">{{ field.errors }}</div>
+                                        {% endif %}
+                                    </div>
+                                    {% endfor %}
+
+                                    {# Choices for this question #}
+                                    <div class="choices-container">
+                                        <h6>Choices</h6>
+                                        {{ question_form.choice_formset.management_form }}
+                                        {% for choice_form in question_form.choice_formset %}
+                                        <div class="mb-2">
+                                            <div class="input-group">
+                                                <div class="input-group-text">
+                                                    {{ choice_form.is_correct }}
+                                                </div>
+                                                {{ choice_form.text }}
+                                                {{ choice_form.order }}
+                                            </div>
+                                            {% if choice_form.errors %}
+                                            <div class="text-danger">{{ choice_form.errors }}</div>
+                                            {% endif %}
+                                        </div>
+                                        {% endfor %}
+                                    </div>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                        
+                        <div class="d-grid gap-2">
+                            <button type="submit" class="btn btn-primary">Create Assignment</button>
+                            <a href="{% url 'course_detail' course.slug %}" class="btn btn-outline-secondary">Cancel</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

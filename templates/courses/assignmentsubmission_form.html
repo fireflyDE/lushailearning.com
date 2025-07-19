@@ -1,0 +1,84 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-body">
+                    <h2 class="card-title mb-4">Multiple Choice Assignment</h2>
+                    <h5 class="card-subtitle mb-3">{{ assignment.title }}</h5>
+                    
+                    <div class="mb-4">
+                        <h6>Description:</h6>
+                        <p>{{ assignment.description }}</p>
+                        <p class="text-muted">
+                            Due: {{ assignment.due_date|date:"F d, Y H:i" }}<br>
+                            Points: {{ assignment.points }}
+                        </p>
+                    </div>
+                    
+                    <form method="post">
+                        {% csrf_token %}
+                        {% for question in assignment.questions.all %}
+                        <div class="card mb-4">
+                            <div class="card-body">
+                                <h6 class="card-title">Question {{ forloop.counter }}: {{ question.text }}</h6>
+                                <div class="mt-3">
+                                    {% for choice in question.choices.all %}
+                                    <div class="form-check mb-2">
+                                        <input class="form-check-input" type="radio" 
+                                               name="question_{{ question.id }}" 
+                                               id="choice_{{ choice.id }}" 
+                                               value="{{ choice.id }}"
+                                               {% if choice.id in submitted_answers %}checked{% endif %}
+                                               required>
+                                        <label class="form-check-label" for="choice_{{ choice.id }}">
+                                            {{ choice.text }}
+                                        </label>
+                                    </div>
+                                    {% endfor %}
+                                </div>
+                                {% if question.explanation and show_answers %}
+                                <div class="mt-3">
+                                    <p class="text-muted">
+                                        <strong>Explanation:</strong> {{ question.explanation }}
+                                    </p>
+                                </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                        {% endfor %}
+                        
+                        <div class="d-grid gap-2">
+                            <button type="submit" class="btn btn-primary">Submit Answers</button>
+                            <a href="{% url 'course_detail' assignment.course.slug %}" class="btn btn-outline-secondary">Cancel</a>
+                        </div>
+                    </form>
+                    
+                    {% if submission_result %}
+                    <div class="mt-4">
+                        <div class="alert alert-info">
+                            <h6 class="alert-heading">Your Score</h6>
+                            <p class="mb-0">
+                                You scored {{ submission_result.score }} out of {{ assignment.points }} points
+                                ({{ submission_result.percentage }}%)
+                            </p>
+                        </div>
+                        
+                        {% if submission_result.feedback %}
+                        <div class="card mt-3">
+                            <div class="card-body">
+                                <h6 class="card-title">Feedback</h6>
+                                <p class="card-text">{{ submission_result.feedback }}</p>
+                            </div>
+                        </div>
+                        {% endif %}
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

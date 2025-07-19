@@ -1,0 +1,74 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-6">
+            <div class="card shadow">
+                <div class="card-body">
+                    <h2 class="card-title text-center mb-4">Complete Payment</h2>
+                    <div class="text-center mb-4">
+                        <h4>{{ course.title }}</h4>
+                        <h3 class="text-primary">₹{{ course.price }}</h3>
+                    </div>
+                    <button class="btn btn-primary btn-lg w-100" id="rzp-button">
+                        Pay Now
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+<script>
+var options = {
+    "key": "{{ razorpay_key }}",
+    "amount": "{{ amount }}",
+    "currency": "{{ currency }}",
+    "name": "{{ course.title }}",
+    "description": "Course Payment",
+    "order_id": "{{ order_id }}",
+    "handler": function (response){
+        // Create a form to submit payment details
+        var form = document.createElement('form');
+        form.method = 'POST';
+        form.action = "{% url 'payment_callback' course.slug %}";
+
+        // Add CSRF token
+        var csrfInput = document.createElement('input');
+        csrfInput.type = 'hidden';
+        csrfInput.name = 'csrfmiddlewaretoken';
+        csrfInput.value = '{{ csrf_token }}';
+        form.appendChild(csrfInput);
+
+        // Add payment details
+        var fields = ['razorpay_payment_id', 'razorpay_order_id', 'razorpay_signature'];
+        fields.forEach(function(field) {
+            var input = document.createElement('input');
+            input.type = 'hidden';
+            input.name = field;
+            input.value = response[field];
+            form.appendChild(input);
+        });
+
+        document.body.appendChild(form);
+        form.submit();
+    },
+    "prefill": {
+        "name": "{{ request.user.get_full_name }}",
+        "email": "{{ request.user.email }}"
+    },
+    "theme": {
+        "color": "#3399cc"
+    }
+};
+var rzp1 = new Razorpay(options);
+document.getElementById('rzp-button').onclick = function(e){
+    rzp1.open();
+    e.preventDefault();
+}
+</script>
+{% endblock %}

@@ -1,0 +1,388 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load course_tags %}
+
+{% block title %}{{ course.title }} - Learning Platform{% endblock %}
+
+{% block content %}
+<div class="bg-light py-5">
+    <div class="container">
+        <div class="row align-items-center">
+            <div class="col-md-8">
+                <nav aria-label="breadcrumb">
+                    <ol class="breadcrumb">
+                        <li class="breadcrumb-item"><a href="{% url 'home' %}">Home</a></li>
+                        <li class="breadcrumb-item"><a href="{% url 'course_list' %}">Courses</a></li>
+                        <li class="breadcrumb-item active">{{ course.title }}</li>
+                    </ol>
+                </nav>
+                <h1 class="mb-3">{{ course.title }}</h1>
+                <div class="mb-3">
+                    <span class="badge bg-{{ course.course_type.type|yesno:'primary,info' }} me-2">
+                        {{ course.course_type.get_type_display }}
+                    </span>
+                    {% if course.is_training %}
+                        <span class="badge bg-secondary me-2">
+                            Starts: {{ course.start_date|date:"M d, Y" }}
+                        </span>
+                    {% endif %}
+                </div>
+                <p class="lead">{{ course.description|truncatewords:50 }}</p>
+                <div class="d-flex align-items-center mb-3">
+                    <div class="me-3">
+                        <i class="fas fa-user-circle fa-2x text-muted"></i>
+                    </div>
+                    <div>
+                        <p class="mb-0">
+                            <strong>Instructor:</strong> {{ course.instructor.get_full_name|default:course.instructor.username }}
+                            {% if user == course.instructor %}
+                            <a href="{% url 'manage_lessons' course.slug %}" class="btn btn-secondary">
+                                <i class="fas fa-chalkboard-teacher"></i> Manage Course Lessons
+                            </a>
+                            {% endif %}
+                        </p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card shadow">
+                    {% if course.thumbnail %}
+                        <img src="{{ course.thumbnail.url }}" class="card-img-top" alt="{{ course.title }}">
+                    {% endif %}
+                    <div class="card-body">
+                        <h3 class="card-title text-center mb-3">₹{{ course.price }}</h3>
+                        <!-- Replace the existing enrollment/payment button section -->
+                        {% if user.is_authenticated %}
+                            {% if is_instructor %}
+                                <a href="{% url 'courses:course_content' course.slug %}" class="btn btn-success btn-lg w-100 mb-3">
+                                    Access Course Content
+                                </a>
+                            {% elif enrollment %}
+                                {% if enrollment.payment_status == 'completed' %}
+                                    <a href="{% url 'courses:course_content' course.slug %}" class="btn btn-success btn-lg w-100 mb-3">
+                                        Go to Course
+                                    </a>
+                                {% endif %}
+                            {% else %}
+                                <a href="{% url 'enroll_course' course.slug %}" class="btn btn-primary btn-lg w-100 mb-3">
+                                    Buy Now
+                                </a>
+                            {% endif %}
+                        {% else %}
+                            <a href="{% url 'login' %}?next={{ request.path }}" class="btn btn-primary btn-lg w-100 mb-3">
+                                Login to Enroll
+                            </a>
+                        {% endif %}
+                        
+                        <ul class="list-group list-group-flush mt-3">
+                            <li class="list-group-item d-flex justify-content-between align-items-center">
+                                Total Modules
+                                <span class="badge bg-primary rounded-pill">{{ course.modules.count }}</span>
+                            </li>
+                            <li class="list-group-item d-flex justify-content-between align-items-center">
+                                Students
+                                <span class="badge bg-{% if course.enrollments.count > 0 %}primary{% else %}secondary{% endif %} rounded-pill">{{ course.enrollments.count }}</span>
+                            </li>
+                            {% if course.is_training %}
+                                <li class="list-group-item d-flex justify-content-between align-items-center">
+                                    Available Seats
+                                    <span class="badge bg-{% if available_seats > 0 %}success{% else %}danger{% endif %} rounded-pill">
+                                        {{ available_seats }}
+                                    </span>
+                                </li>
+                            {% endif %}
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="container py-5">
+    <div class="row">
+        <div class="col-md-8">
+            <ul class="nav nav-tabs mb-4" id="courseTab" role="tablist">
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link active" id="overview-tab" data-bs-toggle="tab" data-bs-target="#overview" type="button" role="tab">Overview</button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="curriculum-tab" data-bs-toggle="tab" data-bs-target="#curriculum" type="button" role="tab">Curriculum</button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="assignments-tab" data-bs-toggle="tab" data-bs-target="#assignments" type="button" role="tab">Assignments</button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="instructor-tab" data-bs-toggle="tab" data-bs-target="#instructor" type="button" role="tab">Instructor</button>
+                </li>
+            </ul>
+            
+            <!-- Add this new tab content after the curriculum tab content -->
+            <div class="tab-content" id="courseTabContent">
+                <div class="tab-pane fade show active" id="overview" role="tabpanel">
+                    <h3>About This Course</h3>
+                    <div class="mb-4">
+                        {{ course.description|linebreaks }}
+                    </div>
+                    
+                    {% if course.is_training %}
+                    <h3>Training Details</h3>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="card mb-3">
+                                <div class="card-body">
+                                    <h5 class="card-title">Start Date</h5>
+                                    <p class="card-text">{{ course.start_date|date:"F d, Y" }}</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="card mb-3">
+                                <div class="card-body">
+                                    <h5 class="card-title">End Date</h5>
+                                    <p class="card-text">{{ course.end_date|date:"F d, Y" }}</p>
+                                </div>
+                            </div>
+                        </div>
+                        {% if user == course.instructor %}
+                        <div class="col-12 mt-2">
+                            <button type="button" class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#editDatesModal">
+                                <i class="fas fa-calendar-alt"></i> Edit Training Dates
+                            </button>
+                        </div>
+                        {% endif %}
+                    </div>
+                    {% endif %}
+                </div>
+                
+                <div class="tab-pane fade" id="curriculum" role="tabpanel">
+                    <div class="accordion" id="moduleAccordion">
+                        {% for module in course.modules.all %}
+                        <div class="accordion-item">
+                            <h2 class="accordion-header" id="heading{{ module.id }}">
+                                <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapse{{ module.id }}">
+                                    {{ module.title }}
+                                </button>
+                            </h2>
+                            <div id="collapse{{ module.id }}" class="accordion-collapse collapse" data-bs-parent="#moduleAccordion">
+                                <div class="accordion-body">
+                                    <ul class="list-group list-group-flush">
+                                        {% for lesson in module.lessons.all %}
+                                        <li class="list-group-item d-flex justify-content-between align-items-center">
+                                            {{ lesson.title }}
+                                            {% if is_enrolled or user == course.instructor %}
+                                            <a href="{% url 'courses:lesson_content' course.slug module.id lesson.id %}" class="btn btn-sm btn-outline-primary">
+                                                View Lesson
+                                            </a>
+                                            {% endif %}
+                                        </li>
+                                        {% endfor %}
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                        {% empty %}
+                        <div class="alert alert-info">
+                            No modules available yet.
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+                
+                <div class="tab-pane fade" id="assignments" role="tabpanel">
+                    <div class="d-flex justify-content-between align-items-center mb-4">
+                        <h3>Course Assignments</h3>
+                        {% if user == course.instructor %}
+                        <div class="btn-group">
+                            <a href="{% url 'create_assignment' course.slug %}" class="btn btn-outline-primary">
+                                <i class="fas fa-plus"></i> Regular Assignment
+                            </a>
+                            <a href="{% url 'create_multiple_choice' course.slug %}" class="btn btn-outline-primary">
+                                <i class="fas fa-plus"></i> Multiple Choice Quiz
+                            </a>
+                        </div>
+                        {% endif %}
+                    </div>
+                    
+                    <div class="list-group">
+                        {% for assignment in course.assignments.all %}
+                        <div class="list-group-item">
+                            <div class="d-flex w-100 justify-content-between">
+                                <h5 class="mb-1">{{ assignment.title }}</h5>
+                                <small>Due: {{ assignment.due_date|date:"M d, Y" }}</small>
+                            </div>
+                            <p class="mb-1">{{ assignment.description|truncatewords:30 }}</p>
+                            <div class="d-flex justify-content-between align-items-center mt-2">
+                                <small class="text-muted">Points: {{ assignment.points }}</small>
+                                <div>
+                                    {% if user == course.instructor %}
+                                    {% if assignment.questions.exists %}
+                                    <a href="{% url 'edit_multiple_choice' assignment.id %}" class="btn btn-sm btn-outline-primary me-2">
+                                        <i class="fas fa-edit"></i> Edit Quiz
+                                    </a>
+                                    {% else %}
+                                    <a href="{% url 'edit_assignment' assignment.id %}" class="btn btn-sm btn-outline-primary me-2">
+                                        <i class="fas fa-edit"></i> Edit Assignment
+                                    </a>
+                                    {% endif %}
+                                    <a href="{% url 'view_submissions' assignment.id %}" class="btn btn-sm btn-outline-info">
+                                        <i class="fas fa-list"></i> View Submissions
+                                    </a>
+                                    {% else %}
+                                        {% if assignment.questions.exists %}
+                                        <a href="{% url 'submit_multiple_choice' assignment.id %}" class="btn btn-sm btn-primary">
+                                            Take Quiz
+                                        </a>
+                                        {% else %}
+                                        <a href="{% url 'submit_assignment' assignment.id %}" class="btn btn-sm btn-primary">
+                                            Submit Assignment
+                                        </a>
+                                        {% endif %}
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                        {% empty %}
+                        <div class="alert alert-info">
+                            No assignments available for this course yet.
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+                
+                <div class="tab-pane fade" id="instructor" role="tabpanel">
+                    <div class="d-flex align-items-center mb-4">
+                        {% if course.instructor.profile_picture %}
+                            <img src="{{ course.instructor.profile_picture.url }}" alt="{{ course.instructor.get_full_name }}" class="rounded-circle me-3" width="100">
+                        {% else %}
+                            <div class="bg-secondary text-white rounded-circle me-3 d-flex align-items-center justify-content-center" style="width: 100px; height: 100px;">
+                                <i class="fas fa-user fa-3x"></i>
+                            </div>
+                        {% endif %}
+                        <div>
+                            <h3 class="mb-0">{{ course.instructor.get_full_name|default:course.instructor.username }}</h3>
+                            <p class="text-muted">Instructor</p>
+                        </div>
+                    </div>
+                    
+                    {% if course.instructor.bio %}
+                    <div class="mb-4">
+                        {{ course.instructor.bio|linebreaks }}
+                    </div>
+                    {% endif %}
+                    
+                    <h4>Other Courses by This Instructor</h4>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+<!-- Add Module Modal -->
+<div class="modal fade" id="addModuleModal" tabindex="-1" aria-labelledby="addModuleModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+            <div class="modal-content">
+            <form method="post" action="{% url 'courses:module_create' course.slug %}" target="module_creation_frame">
+                {% csrf_token %}
+                <div class="modal-header">
+                    <h5 class="modal-title" id="addModuleModalLabel">Add New Module</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    {% if messages %}
+                    <div class="alert alert-success">
+                        {% for message in messages %}
+                            {{ message }}
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+                    <div class="mb-3">
+                        <label for="title" class="form-label">Module Title*</label>
+                        <input type="text" class="form-control" id="title" name="title" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="order" class="form-label">Order*</label>
+                        <input type="number" class="form-control" id="order" name="order" value="{{ course.modules.count|add:'1' }}" required>
+                        <div class="form-text">Position of this module in the course (1 = first)</div>
+                    </div>
+                    <!-- Add a hidden iframe for form submission -->
+                    <iframe name="module_creation_frame" style="display:none;"></iframe>
+                    <!-- Keep the form on the same page -->
+                    <input type="hidden" name="current_url" value="{{ request.path }}">
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Create Module</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+
+<!-- Add Edit Dates Modal -->
+<div class="modal fade" id="editDatesModal" tabindex="-1" aria-labelledby="editDatesModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form method="post" action="{% url 'update_training_dates' course.slug %}">
+                {% csrf_token %}
+                <div class="modal-header">
+                    <h5 class="modal-title" id="editDatesModalLabel">Edit Training Dates</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <!-- Add your date input fields here -->
+                    <div class="mb-3">
+                        <label for="start_date" class="form-label">Start Date</label>
+                        <input type="date" class="form-control" id="start_date" name="start_date" value="{{ course.start_date|date:'Y-m-d' }}" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="end_date" class="form-label">End Date</label>
+                        <input type="date" class="form-control" id="end_date" name="end_date" value="{{ course.end_date|date:'Y-m-d' }}" required>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Save Changes</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+
+<!-- Course Overview Section (visible to all) -->
+<div class="course-overview">
+    <h1>{{ course.title }}</h1>
+    <div class="course-description">
+        {{ course.description }}
+    </div>
+</div>
+
+<!-- Course Content Section (visible to enrolled students and instructor) -->
+{% if is_enrolled or user == course.instructor or user.is_staff %}
+    <div class="course-content">
+        <h2>Course Content</h2>
+        {% for module in modules %}
+            <div class="module">
+                <h3>{{ module.title }}</h3>
+                <ul class="lessons">
+                    {% for lesson in module.lessons.all %}
+                        <li>
+                            <a href="{% url 'courses:lesson_content' course.slug module.id lesson.id %}">
+                                {{ lesson.title }}
+                            </a>
+                        </li>
+                    {% endfor %}
+                </ul>
+            </div>
+        {% endfor %}
+    </div>
+{% else %}
+    <div class="enrollment-required">
+        <p>Please enroll in this course to access the full content.</p>
+        <!-- Add your enrollment button/form here -->
+    </div>
+{% endif %}

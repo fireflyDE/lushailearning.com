@@ -1,0 +1,201 @@
+{% extends "base.html" %}
+
+{% block title %}{{ course.title }} - Learning{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <!-- Sidebar with modules and lessons -->
+        <div class="col-md-3 bg-light sidebar p-0" style="height: calc(100vh - 56px); overflow-y: auto;">
+            <div class="p-3">
+                <h5>{{ course.title }}</h5>
+                <a href="{% url 'courses:course_detail' course.slug %}" class="btn btn-sm btn-outline-secondary mb-2">
+                    &larr; Back to Course
+                </a>
+                {% if user == course.instructor %}
+                <button type="button" class="btn btn-sm btn-primary mb-2 w-100" data-bs-toggle="modal" data-bs-target="#addModuleModal">
+                    <i class="fas fa-folder-plus"></i> Add Module
+                </button>
+                <a href="{% url 'courses:lesson_create' course.slug %}" class="btn btn-sm btn-success mb-3 w-100">
+                    <i class="fas fa-plus"></i> Add Lesson
+                </a>
+                {% endif %}
+            </div>
+            
+            <!-- Module and Lesson Navigation -->
+            <div class="accordion" id="moduleAccordion">
+                {% for module in course.modules.all %}
+                <div class="accordion-item">
+                    <h2 class="accordion-header" id="heading{{ module.id }}">
+                        <button class="accordion-button {% if module.id != current_module.id %}collapsed{% endif %}" 
+                                type="button" data-bs-toggle="collapse" 
+                                data-bs-target="#collapse{{ module.id }}">
+                            {{ module.title }}
+                        </button>
+                    </h2>
+                    <div id="collapse{{ module.id }}" 
+                         class="accordion-collapse collapse {% if module.id == current_module.id %}show{% endif %}" 
+                         data-bs-parent="#moduleAccordion">
+                        <div class="accordion-body p-0">
+                            <div class="list-group list-group-flush">
+                                {% for lesson in module.lessons.all %}
+                                <div class="list-group-item {% if lesson.id == current_lesson.id %}active{% endif %}">
+                                    <a href="{% url 'courses:lesson_content' course.slug module.id lesson.id %}" 
+                                       class="d-block text-decoration-none {% if lesson.id == current_lesson.id %}text-white{% endif %}">
+                                        {{ lesson.title }}
+                                    </a>
+                                    {% if user == course.instructor %}
+                                    <div class="mt-2 d-flex gap-2">
+                                        <a href="{% url 'courses:lesson_edit' course.slug lesson.id %}" 
+                                           class="btn btn-sm btn-secondary">
+                                            <i class="fas fa-edit"></i>
+                                        </a>
+                                        <form method="POST" action="{% url 'courses:lesson_delete' course.slug lesson.id %}" 
+                                              class="d-inline">
+                                            {% csrf_token %}
+                                            <button type="submit" class="btn btn-sm btn-danger" 
+                                                    onclick="return confirm('Delete this lesson?')">
+                                                <i class="fas fa-trash"></i>
+                                            </button>
+                                        </form>
+                                    </div>
+                                    {% endif %}
+                                </div>
+                                {% endfor %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        
+        <!-- Main content area -->
+        <div class="col-md-9 p-4">
+            <h2>{{ current_lesson.title }}</h2>
+            
+            {% if current_lesson.video_url %}
+            <div class="ratio ratio-16x9 mb-4">
+                <iframe 
+                    src="{{ current_lesson.video_url|safe }}" 
+                    title="{{ current_lesson.title }}" 
+                    frameborder="0" 
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" 
+                    allowfullscreen>
+                </iframe>
+            </div>
+            {% endif %}
+            
+            <div class="lesson-content">
+                {{ current_lesson.content|safe }}
+            </div>
+            
+            <!-- Lesson navigation buttons -->
+            <div class="d-flex justify-content-between mt-5">
+                <!-- Previous lesson/module navigation -->
+                {% if prev_lesson %}
+                    {% if prev_module %}
+                        <a href="{% url 'courses:lesson_content' course.slug prev_module.id prev_lesson.id %}" class="btn btn-outline-primary">
+                            &larr; Previous Module
+                        </a>
+                    {% else %}
+                        <a href="{% url 'courses:lesson_content' course.slug current_module.id prev_lesson.id %}" class="btn btn-outline-primary">
+                            &larr; Previous Lesson
+                        </a>
+                    {% endif %}
+                {% else %}
+                    <div></div>
+                {% endif %}
+                
+                <!-- Next lesson/module navigation -->
+                {% if next_lesson %}
+                    {% if next_module %}
+                        <a href="{% url 'courses:lesson_content' course.slug next_module.id next_lesson.id %}" class="btn btn-primary">
+                            Next Module &rarr;
+                        </a>
+                    {% else %}
+                        <a href="{% url 'courses:lesson_content' course.slug current_module.id next_lesson.id %}" class="btn btn-primary">
+                            Next Lesson &rarr;
+                        </a>
+                    {% endif %}
+                {% else %}
+                    <a href="{% url 'courses:course_detail' course.slug %}" class="btn btn-success">
+                        Complete Course
+                    </a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Add Module Modal -->
+<div class="modal fade" id="addModuleModal" tabindex="-1" aria-labelledby="addModuleModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form method="post" action="{% url 'courses:module_create' course.slug %}" target="hidden_frame">
+                {% csrf_token %}
+                <div class="modal-header">
+                    <h5 class="modal-title" id="addModuleModalLabel">Add New Module</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    {% if messages %}
+                    <div class="alert alert-success">
+                        {% for message in messages %}
+                            {{ message }}
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+                    
+                    <!-- List of existing modules -->
+                    <div class="mb-3">
+                        <label class="form-label">Existing Modules:</label>
+                        <div class="list-group">
+                            {% for module in course.modules.all %}
+                            <div class="list-group-item">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <span>{{ module.title }}</span>
+                                    <span class="badge bg-secondary">Order: {{ module.order }}</span>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="title" class="form-label">Module Title*</label>
+                        <input type="text" class="form-control" id="title" name="title" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="order" class="form-label">Order*</label>
+                        <input type="number" class="form-control" id="order" name="order" value="{{ course.modules.count|add:'1' }}" required>
+                        <div class="form-text">Position of this module in the course (1 = first)</div>
+                    </div>
+                    <input type="hidden" name="stay_on_page" value="true">
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Create Module</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Hidden iframe for form submission -->
+<iframe name="hidden_frame" style="display:none;"></iframe>
+
+{% endblock %}
+
+<!-- Add this at the top of the content section -->
+{% if not is_instructor and not has_paid %}
+    <div class="alert alert-warning text-center">
+        <h4 class="alert-heading">Content Locked</h4>
+        <p>Please complete the payment to access the course content.</p>
+        <a href="{% url 'courses:course_detail' course.slug %}" class="btn btn-primary">
+            Go to Payment
+        </a>
+    </div>
+{% else %}
+    <!-- Existing content here -->
+{% endif %}

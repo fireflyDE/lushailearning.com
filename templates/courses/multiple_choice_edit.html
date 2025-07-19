@@ -1,0 +1,172 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-body">
+                    <h2 class="card-title mb-4">Edit Multiple Choice Questions</h2>
+                    
+                    <form method="post" action="{% url 'courses:edit_multiple_choice' assignment.id %}">
+                        {% csrf_token %}
+                        
+                        <!-- Assignment Details -->
+                        <div class="mb-4">
+                            <label for="title" class="form-label">Assignment Title</label>
+                            <input type="text" class="form-control" id="title" name="title" value="{{ assignment.title }}" required>
+                        </div>
+                        
+                        <div class="mb-4">
+                            <label for="description" class="form-label">Instructions</label>
+                            <textarea class="form-control" id="description" name="description" rows="3" required>{{ assignment.description }}</textarea>
+                        </div>
+                        
+                        <div class="row mb-4">
+                            <div class="col-md-4">
+                                <label for="due_date" class="form-label">Due Date</label>
+                                <input type="datetime-local" class="form-control" id="due_date" name="due_date" 
+                                       value="{{ assignment.due_date|date:'Y-m-d\TH:i' }}" required>
+                            </div>
+                            <div class="col-md-4">
+                                <label for="time_limit" class="form-label">Time Limit (minutes)</label>
+                                <input type="number" class="form-control" id="time_limit" name="time_limit" 
+                                       value="{{ assignment.time_limit }}" min="0">
+                            </div>
+                            <div class="col-md-4">
+                                <label for="points_per_question" class="form-label">Points per Question</label>
+                                <input type="number" class="form-control" id="points_per_question" name="points_per_question" 
+                                       value="{{ assignment.points_per_question }}" required min="1">
+                            </div>
+                        </div>
+                        
+                        <!-- Assignment Settings -->
+                        <div class="card mb-4">
+                            <div class="card-body">
+                                <h5 class="card-title">Assignment Settings</h5>
+                                <div class="form-check mb-2">
+                                    <input type="checkbox" class="form-check-input" id="shuffle_questions" name="shuffle_questions" 
+                                           {% if assignment.shuffle_questions %}checked{% endif %}>
+                                    <label class="form-check-label" for="shuffle_questions">Shuffle Questions</label>
+                                </div>
+                                <div class="form-check mb-2">
+                                    <input type="checkbox" class="form-check-input" id="shuffle_choices" name="shuffle_choices" 
+                                           {% if assignment.shuffle_choices %}checked{% endif %}>
+                                    <label class="form-check-label" for="shuffle_choices">Shuffle Answer Choices</label>
+                                </div>
+                                <div class="form-check">
+                                    <input type="checkbox" class="form-check-input" id="show_correct_answers" name="show_correct_answers" 
+                                           {% if assignment.show_correct_answers %}checked{% endif %}>
+                                    <label class="form-check-label" for="show_correct_answers">Show Correct Answers After Submission</label>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Questions Section -->
+                            {% for question in assignment.questions.all %}
+                            <div class="card mb-4">
+                                <div class="card-header d-flex justify-content-between align-items-center">
+                                    <h5 class="mb-0">Question {{ forloop.counter }}</h5>
+                                    <button type="button" class="btn btn-danger btn-sm" name="delete_question" value="{{ question.id }}">
+                                        <i class="fas fa-trash"></i>
+                                    </button>
+                                </div>
+                                <div class="card-body">
+                                    <input type="hidden" name="question_ids" value="{{ question.id }}">
+                                    
+                                    <div class="mb-3">
+                                        <label class="form-label">Question Text</label>
+                                        <textarea class="form-control" name="question_{{ question.id }}" rows="2" required>{{ question.text }}</textarea>
+                                    </div>
+                                    
+                                    <div class="mb-3">
+                                        <label class="form-label">Explanation (Shown after submission)</label>
+                                        <textarea class="form-control" name="explanation_{{ question.id }}" rows="2">{{ question.explanation }}</textarea>
+                                    </div>
+                                    
+                                    <div class="choices-container">
+                                        <label class="form-label">Answer Choices</label>
+                                        {% for choice in question.choices.all %}
+                                        <div class="input-group mb-2">
+                                            <div class="input-group-text">
+                                                <input type="radio" name="correct_{{ question.id }}" 
+                                                       value="{{ choice.id }}"
+                                                       {% if choice.is_correct %}checked{% endif %} required>
+                                            </div>
+                                            <input type="text" class="form-control" 
+                                                   name="choice_{{ question.id }}_{{ choice.id }}"
+                                                   value="{{ choice.text }}" required>
+                                            {% if forloop.counter > 2 %}
+                                            <button type="button" class="btn btn-outline-danger" 
+                                                    name="delete_choice" 
+                                                    value="{{ choice.id }}">
+                                                <i class="fas fa-times"></i>
+                                            </button>
+                                            {% endif %}
+                                        </div>
+                                        {% endfor %}
+                                    </div>
+                                    
+                                    <button type="submit" name="add_choice" value="{{ question.id }}" 
+                                            class="btn btn-outline-secondary btn-sm mt-2">
+                                        <i class="fas fa-plus"></i> Add Choice
+                                    </button>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                        
+                        <button type="submit" name="add_question" value="1" class="btn btn-outline-primary mb-4">
+                            <i class="fas fa-plus"></i> Add New Question
+                        </button>
+                        
+                        <!-- Calculate total points on server side -->
+                        <input type="hidden" name="points" value="{{ assignment.points_per_question|default:'0' }}">
+                        
+                        <div class="d-grid gap-2">
+                            <button type="submit" name="save" value="1" class="btn btn-primary">Save Quiz</button>
+                            <!-- Add delete button -->
+                            <button type="button" class="btn btn-danger" data-bs-toggle="modal" data-bs-target="#deleteConfirmModal">
+                                Delete Assignment
+                            </button>
+                            <a href="{% url 'courses:course_detail' course.slug %}" class="btn btn-secondary">Back to Course</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Add Delete Confirmation Modal -->
+<div class="modal fade" id="deleteConfirmModal" tabindex="-1" aria-labelledby="deleteConfirmModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="deleteConfirmModalLabel">Confirm Delete</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                Are you sure you want to delete this assignment? This action cannot be undone.
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <form method="post" action="{% url 'courses:delete_multiple_choice' assignment.id %}" style="display: inline;">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-danger">Delete Assignment</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% if messages %}
+<div class="messages">
+    {% for message in messages %}
+    <div class="alert alert-{{ message.tags }}">
+        {{ message }}
+    </div>
+    {% endfor %}
+</div>
+{% endif %}
+{% endblock %}

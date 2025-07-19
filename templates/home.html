@@ -1,0 +1,143 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Home - Learning Platform{% endblock %}
+
+{% block content %}
+<section class="hero-section py-5" style="position: relative; overflow: hidden; background: linear-gradient(135deg, #f2f7ff, #e0ecff);">
+    <div class="container">
+      <div class="row align-items-center position-relative">
+  
+        <!-- Left: Text Content -->
+        <div class="col-lg-6 text-center text-lg-start mb-5 mb-lg-0 position-relative" style="z-index: 2;">
+          <h1 class="display-4 fw-bold text-dark mb-3">
+            Expand Your <span style="background: linear-gradient(to right, #6f42c1, #4f8dfc); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">Knowledge</span>
+          </h1>
+          <p class="lead text-secondary mb-4" style="color: #5a5a5a;">
+            Learn new skills with our world-class online courses and training programs designed for your success.
+          </p>
+          <a href="{% url 'course_list' %}" class="btn btn-lg px-4 py-2 shadow-sm"
+            style="background: linear-gradient(135deg, #4f8dfc, #6f42c1); color: white; border: none; transition: all 0.3s ease;">
+            Browse Courses <i class="fas fa-arrow-right ms-2"></i>
+          </a>
+  
+          <!-- Animated Dots on the Left Side -->
+          <div style="position: absolute; top: 0; left: -30px; width: 16px; height: 16px; background-color: #b7d1ff; border-radius: 50%; animation: dotFade 4s ease-in-out infinite;"></div>
+          <div style="position: absolute; top: 80px; left: -50px; width: 12px; height: 12px; background-color: #cddfff; border-radius: 50%; animation: dotFade 5s ease-in-out infinite 0.5s;"></div>
+          <div style="position: absolute; bottom: 60px; left: -40px; width: 10px; height: 10px; background-color: #a9caff; border-radius: 50%; animation: dotFade 6s ease-in-out infinite 1s;"></div>
+        </div>
+  
+        <!-- Right: Hero Image -->
+        <div class="col-lg-6 text-center">
+          <img src="{% static 'images/1.png' %}" alt="Learning Platform Hero"
+            style="max-width: 100%; border-radius: 16px; box-shadow: 0 10px 20px rgba(0,0,0,0.1); animation: float 6s ease-in-out infinite;">
+        </div>
+  
+      </div>
+    </div>
+  
+    <!-- Animations -->
+    <style>
+      @keyframes float {
+        0%, 100% { transform: translateY(0); }
+        50% { transform: translateY(-10px); }
+      }
+  
+      @keyframes dotFade {
+        0%, 100% { opacity: 0; transform: scale(0.9); }
+        50% { opacity: 1; transform: scale(1.1); }
+      }
+  
+      .btn:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 10px 20px rgba(79, 141, 252, 0.3);
+        text-decoration: none;
+      }
+    </style>
+  </section>
+  
+  
+  
+
+<section class="py-5">
+    <div class="container">
+        <h2 class="text-center mb-4">Featured Courses</h2>
+        <div class="row">
+            <!-- Python Programming Course -->
+            <div class="col-md-4 mb-4">
+                <div class="card course-card h-100">
+                    <div class="bg-light text-center py-5">
+                        <i class="fab fa-python fa-3x text-primary"></i>
+                    </div>
+                    <div class="card-body">
+                        <h5 class="card-title">Basic Python Programming</h5>
+                        <p class="card-text text-muted">Learn Python programming from basics to advanced concepts. Perfect for beginners and intermediate developers.</p>
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span class="badge bg-primary">Self Learning</span>
+                            <span class="fw-bold">₹100</span>
+                        </div>
+                    </div>
+                    <div class="card-footer bg-white">
+                        <a href="{% url 'course_list' %}?type=self_learning" class="btn btn-outline-primary">View Details</a>
+                    </div>
+                </div>
+            </div>
+            <!-- Web Development Course -->
+            <div class="col-md-4 mb-4">
+                <div class="card course-card h-100">
+                    <div class="bg-light text-center py-5">
+                        <i class="fas fa-code fa-3x text-info"></i>
+                    </div>
+                    <div class="card-body">
+                        <h5 class="card-title">Introduction to Full Stack Web Development</h5>
+                        <p class="card-text text-muted">Master both frontend and backend development with modern web technologies and frameworks.</p>
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span class="badge bg-info">Training Course</span>
+                            <span class="fw-bold">₹200</span>
+                        </div>
+                    </div>
+                    <div class="card-footer bg-white">
+                        <a href="{% url 'course_list' %}?type=training" class="btn btn-outline-primary">View Details</a>
+                    </div>
+                </div>
+            </div>
+            <!-- Data Science Course -->
+            <div class="col-md-4 mb-4">
+                <div class="card course-card h-100">
+                    <div class="bg-light text-center py-5">
+                        <i class="fas fa-chart-bar fa-3x text-success"></i>
+                    </div>
+                    <div class="card-body">
+                        <h5 class="card-title">Beginner: Data Science Fundamentals</h5>
+                        <p class="card-text text-muted">Explore data analysis, visualization, and machine learning with practical projects.</p>
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span class="badge bg-primary">Self Learning</span>
+                            <span class="fw-bold">₹150</span>
+                        </div>
+                    </div>
+                    <div class="card-footer bg-white">
+                        <a href="{% url 'course_list' %}?type=self_learning" class="btn btn-outline-primary">View Details</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="bg-light py-5">
+    <div class="container">
+        <div class="row">
+            <div class="col-md-6">
+                <h2>Self-Learning Courses</h2>
+                <p>Learn at your own pace with unlimited access to course materials. Perfect for busy professionals who want to learn on their own schedule.</p>
+                <a href="{% url 'course_list' %}?type=self_learning" class="btn btn-primary mt-2">Browse Self-Learning</a>
+            </div>
+            <div class="col-md-6">
+                <h2>Training Courses</h2>
+                <p>Join scheduled training programs with expert instructors. Great for those who prefer structured learning with deadlines and cohort-based interaction.</p>
+                <a href="{% url 'course_list' %}?type=training" class="btn btn-info mt-2">Browse Training Courses</a>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

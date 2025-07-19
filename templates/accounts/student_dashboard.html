@@ -1,0 +1,230 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Dashboard - Learning Platform{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/dashboard.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="dashboard-container">
+    <div class="dashboard-header">
+        <div class="header-content">
+            <h1 class="dashboard-title">Welcome back {{ user.first_name }}!</h1>
+            <div class="learning-stats">
+
+            </div>
+        </div>
+    </div>
+    
+    <div class="dashboard-layout">
+        <div class="dashboard-sidebar">
+            <nav class="sidebar-nav">
+                <a href="{% url 'dashboard' %}" class="nav-item active">
+                    <i class="fas fa-graduation-cap"></i> My Learning
+                </a>
+                <a href="{% url 'profile' %}" class="nav-item">
+                    <i class="fas fa-user"></i> Profile
+                </a>
+                <a href="#" class="nav-item">
+                    <i class="fas fa-certificate"></i> Certificates
+                </a>
+            </nav>
+
+            {% if current_course %}
+            <div class="current-course-card">
+                <div class="card-header">
+                    <h2 class="section-title">Currently Learning</h2>
+                </div>
+                <div class="card-body">
+                    <h3 class="course-title">{{ current_course.course.title }}</h3>
+                    <p class="course-meta">
+                        <i class="fas fa-book-reader"></i> 
+                        {% with lesson=current_course.current_lesson %}
+                            {{ lesson.title|default:"No lessons completed yet" }}
+                        {% endwith %}
+                    </p>
+                    <div class="progress-container">
+                        <div class="progress-bar" role="progressbar" style="width: {{ current_course.progress_percentage|default:0|floatformat:0 }}%">
+                            <span class="progress-text">{{ current_course.progress_percentage|default:0|floatformat:0 }}%</span>
+                        </div>
+                    </div>
+                    <p class="course-meta">
+                        <i class="fas fa-clock"></i> {{ current_course.get_time_spent|floatformat:1 }} hours spent
+                    </p>
+                    <div class="course-actions">
+                        <a href="{% url 'courses:course_content' current_course.course.slug %}" class="btn btn-primary">
+                            <i class="fas fa-play"></i> Continue Learning
+                        </a>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+        
+        <div class="dashboard-main">
+            <h2 class="section-title">My Learning Progress</h2>
+            
+            <div class="nav-tabs" role="tablist">
+                <button class="nav-link active" id="all-tab" data-bs-toggle="tab" data-bs-target="#all" type="button" role="tab">All Courses</button>
+                <button class="nav-link" id="in-progress-tab" data-bs-toggle="tab" data-bs-target="#in-progress" type="button" role="tab">In Progress</button>
+                <button class="nav-link" id="completed-tab" data-bs-toggle="tab" data-bs-target="#completed" type="button" role="tab">Completed</button>
+            </div>
+            
+            <div class="tab-content">
+                <div class="tab-pane fade show active" id="all" role="tabpanel">
+                    <div class="course-grid">
+                        {% for enrollment in enrollments %}
+                        <div class="course-card">
+                            {% if enrollment.course.thumbnail %}
+                            <img src="{{ enrollment.course.thumbnail.url }}" class="card-img-top" alt="{{ enrollment.course.title }}">
+                            {% endif %}
+                            <div class="course-content">
+                                <h3 class="course-title">{{ enrollment.course.title }}</h3>
+                                <p class="course-type">{{ enrollment.course.get_course_type_display }}</p>
+                                
+                                <div class="progress-container">
+                                    <div class="progress-bar" role="progressbar" style="width: {{ enrollment.progress_percentage|default:0|floatformat:0 }}%">
+                                        <span class="progress-text">{{ enrollment.progress_percentage|default:0|floatformat:0 }}%</span>
+                                    </div>
+                                </div>
+
+                                {% if enrollment.current_lesson %}
+                                <p class="course-meta">
+                                    <i class="fas fa-book-reader"></i> {{ enrollment.current_lesson.title }}
+                                </p>
+                                {% endif %}
+                                
+                                <p class="course-meta">
+                                    <i class="fas fa-clock"></i> {{ enrollment.get_time_spent|floatformat:1 }} hours
+                                </p>
+
+                                <div class="course-actions">
+                                    <a href="{% url 'courses:course_content' enrollment.course.slug %}" class="btn btn-primary">
+                                        <i class="fas fa-{% if enrollment.progress_percentage == 100 %}book-open{% else %}play{% endif %}"></i>
+                                        {% if enrollment.progress_percentage == 100 %}
+                                            Review Course
+                                        {% else %}
+                                            Continue Learning
+                                        {% endif %}
+                                    </a>
+                                    {% if enrollment.progress_percentage == 100 %}
+                                    <a href="#" class="btn btn-outline-success">
+                                        <i class="fas fa-certificate"></i> Certificate
+                                    </a>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            <div class="course-meta" style="padding: 1rem 1.5rem; border-top: 1px solid hsl(var(--border));">
+                                <i class="fas fa-calendar-alt"></i> Enrolled {{ enrollment.enrolled_at|date:"M d, Y" }}
+                            </div>
+                        </div>
+                        {% empty %}
+                        <div class="empty-state">
+                            <i class="fas fa-books"></i>
+                            <h3>No Courses Yet</h3>
+                            <p>You haven't enrolled in any courses. Start your learning journey today!</p>
+                            <a href="{% url 'course_list' %}" class="btn btn-primary">
+                                <i class="fas fa-compass"></i> Explore Courses
+                            </a>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+                
+                <div class="tab-pane fade" id="in-progress" role="tabpanel">
+                    <div class="course-grid">
+                        {% for enrollment in in_progress_enrollments %}
+                        <div class="course-card">
+                            {% if enrollment.course.thumbnail %}
+                            <img src="{{ enrollment.course.thumbnail.url }}" class="card-img-top" alt="{{ enrollment.course.title }}">
+                            {% endif %}
+                            <div class="course-content">
+                                <h3 class="course-title">{{ enrollment.course.title }}</h3>
+                                <p class="course-type">{{ enrollment.course.get_course_type_display }}</p>
+                                
+                                <div class="progress-container">
+                                    <div class="progress-bar" role="progressbar" style="width: {{ enrollment.progress_percentage|default:0|floatformat:0 }}%">
+                                        <span class="progress-text">{{ enrollment.progress_percentage|default:0|floatformat:0 }}%</span>
+                                    </div>
+                                </div>
+
+                                {% if enrollment.current_lesson %}
+                                <p class="course-meta">
+                                    <i class="fas fa-book-reader"></i> {{ enrollment.current_lesson.title }}
+                                </p>
+                                {% endif %}
+                                
+                                <p class="course-meta">
+                                    <i class="fas fa-clock"></i> {{ enrollment.time_spent|floatformat:1 }} hours
+                                </p>
+
+                                <div class="course-actions">
+                                    <a href="{% url 'courses:course_content' enrollment.course.slug %}" class="btn btn-primary">
+                                        <i class="fas fa-play"></i> Continue Learning
+                                    </a>
+                                    </div>
+                                </div>
+                                <div class="course-meta" style="padding: 1rem 1.5rem; border-top: 1px solid hsl(var(--border));">
+                                    <i class="fas fa-calendar-alt"></i> Enrolled {{ enrollment.enrolled_at|date:"M d, Y" }}
+                                </div>
+                            </div>
+                        {% empty %}
+                        <div class="empty-state">
+                            <i class="fas fa-book-reader"></i>
+                            <h3>No Courses in Progress</h3>
+                            <p>Start learning from your enrolled courses to see them here!</p>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+                
+                <div class="tab-pane fade" id="completed" role="tabpanel">
+                    <div class="course-grid">
+                        {% for enrollment in completed_enrollments %}
+                        <div class="course-card">
+                            {% if enrollment.course.thumbnail %}
+                            <img src="{{ enrollment.course.thumbnail.url }}" class="card-img-top" alt="{{ enrollment.course.title }}">
+                            {% endif %}
+                            <div class="course-content">
+                                <h3 class="course-title">{{ enrollment.course.title }}</h3>
+                                <p class="course-type">{{ enrollment.course.get_course_type_display }}</p>
+                                
+                                <div class="progress-container">
+                                    <div class="progress-bar" role="progressbar" style="width: 100%">
+                                        <span class="progress-text">100%</span>
+                                    </div>
+                                </div>
+
+                                <p class="course-meta">
+                                    <i class="fas fa-clock"></i> {{ enrollment.time_spent|floatformat:1 }} hours
+                                </p>
+
+                                <div class="course-actions">
+                                    <a href="{% url 'courses:course_content' enrollment.course.slug %}" class="btn btn-primary">
+                                        <i class="fas fa-book-open"></i> Review Course
+                                    </a>
+                                    <a href="#" class="btn btn-outline-success">
+                                        <i class="fas fa-certificate"></i> Certificate
+                                    </a>
+                                </div>
+                            </div>
+                            <div class="course-meta" style="padding: 1rem 1.5rem; border-top: 1px solid hsl(var(--border));">
+                                <i class="fas fa-calendar-check"></i> Completed {{ enrollment.completed_date|date:"M d, Y" }}
+                            </div>
+                        </div>
+                        {% empty %}
+                        <div class="empty-state">
+                            <i class="fas fa-trophy"></i>
+                            <h3>No Completed Courses</h3>
+                            <p>Keep learning! Your completed courses will appear here.</p>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
